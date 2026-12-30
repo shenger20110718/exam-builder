@@ -1,0 +1,2 @@
+lineA
+lineB \s\d "q" `tpl` ${x}
