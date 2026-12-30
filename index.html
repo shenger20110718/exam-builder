@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>试卷整理工坊 · Exam Builder</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>"> 
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/vendor/docx.umd.js"></script>
+<script src="assets/vendor/FileSaver.min.js"></script>
+<script>
+/* 本地 vendor 缺失时（如 GitHub Pages 单文件上传）自动从 CDN 补齐；
+   全部失败时导出逻辑会降级为 Word 可直接打开的 .doc 文档。 */
+(function () {
+  var DOCX_CDN = [
+    'https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js',
+    'https://unpkg.com/docx@8.5.0/build/index.umd.js'
+  ];
+  var SAVE_CDN = [
+    'https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js',
+    'https://unpkg.com/file-saver@2.0.5/dist/FileSaver.min.js'
+  ];
+  function loadSeq(urls, ready, done) {
+    if (ready()) { done(); return; }
+    var i = 0;
+    (function next() {
+      if (i >= urls.length) { done(new Error('cdn unavailable')); return; }
+      var s = document.createElement('script');
+      s.src = urls[i++];
+      s.onload = function () { ready() ? done() : next(); };
+      s.onerror = next;
+      document.head.appendChild(s);
+    })();
+  }
+  window.__libsReady = new Promise(function (resolve) {
+    loadSeq(DOCX_CDN, function () { return window.docx && window.docx.Packer; }, function () {
+      loadSeq(SAVE_CDN, function () { return typeof window.saveAs === 'function'; }, resolve);
+    });
+  });
+})();
+</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">📚</span>
+    <div>
+      <h1>试卷整理工坊 <span class="ver">v3.2</span></h1>
+      <p class="sub">年级 · 科目 · 题目排版 · 答案隐藏 · 一键导出 Word</p>
+    </div>
+  </div>
+  <button id="btnHelp" class="ghost-btn" type="button">使用说明</button>
+</header>
+
+<main id="app">
+  <section id="pageList" class="page active">
+    <div class="list-head">
+      <h2>最近生成的试卷</h2>
+      <span id="countBadge" class="badge">0</span>
+    </div>
+    <div class="filter-bar">
+      <input id="searchInput" type="search" placeholder="搜索标题 / 科目 / 备注…">
+      <select id="filterSubject">
+        <option value="">全部科目</option>
+        <option>英语</option><option>语文</option><option>数学</option>
+        <option>物理</option><option>化学</option><option>生物</option>
+        <option>历史</option><option>地理</option><option>政治</option>
+      </select>
+    </div>
+    <div id="examList" class="exam-list">
+      <div class="empty" id="emptyTip">
+        <div class="empty-icon">🗂️</div>
+        <p>还没有生成过试卷</p>
+        <p class="muted">点击底部「＋ 生成试卷」开始整理第一份 Word 卷子</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="pageForm" class="page">
+    <div class="form-head">
+      <button id="btnBack" class="ghost-btn" type="button">← 返回列表</button>
+      <h2 id="formTitle">生成新试卷</h2>
+    </div>
+
+    <form id="examForm" class="form-card">
+      <div class="grid-2">
+        <label>年级
+          <select id="grade">
+            <option>高一</option><option>高二</option><option>高三</option>
+            <option>初一</option><option>初二</option><option>初三</option>
+          </select>
+        </label>
+        <label>科目
+          <select id="subject">
+            <option>英语</option><option>语文</option><option>数学</option>
+            <option>物理</option><option>化学</option><option>生物</option>
+            <option>历史</option><option>地理</option><option>政治</option>
+          </select>
+        </label>
+      </div>
+
+      <label>试卷标题（如：高一12月英语质量检测卷）
+        <input id="title" type="text" placeholder="例如：高一上学期期中英语练习卷">
+      </label>
+
+      <div class="grid-2">
+        <label>考试类型
+          <select id="examType">
+            <option>名校联考</option><option>月考</option><option>期中</option>
+            <option>期末</option><option>单元练习</option><option>专项训练</option>
+          </select>
+        </label>
+        <label>题量 / 备注
+          <input id="note" type="text" placeholder="可选，如：含听力原文">
+        </label>
+      </div>
+
+      <div class="block url-block">
+        <div class="block-title">从公开网页导入（可选）</div>
+        <div class="url-row">
+          <input id="urlInput" type="url" placeholder="粘贴公开练习题网页链接，如 https://example.com/test">
+          <button id="btnFetchUrl" class="ghost-btn" type="button">抓取正文</button>
+        </div>
+        <p id="urlStatus" class="muted small">仅读取无需登录、公开可访问的页面；需要登录、付费或明确禁止转载的内容不会抓取，听力音频也无法自动获取。抓取失败时可直接复制网页正文粘贴到下方。</p>
+      </div>
+
+      <div class="block">
+        <div class="block-title">快捷分区模板（点击插入到光标处）</div>
+        <div id="tplBar" class="tpl-bar">
+          <button class="chip" type="button" data-tpl="听力原文">听力原文</button>
+          <button class="chip" type="button" data-tpl="阅读理解">阅读理解</button>
+          <button class="chip" type="button" data-tpl="七选五">七选五</button>
+          <button class="chip" type="button" data-tpl="完形填空">完形填空</button>
+          <button class="chip" type="button" data-tpl="语法填空">语法填空</button>
+          <button class="chip" type="button" data-tpl="书面表达">书面表达</button>
+          <button class="chip" type="button" data-tpl="参考答案">参考答案</button>
+          <button class="chip" type="button" data-tpl="解析">解析</button>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="block-title">试卷内容（按分区粘贴，每行一题）</div>
+        <div class="content-tools">
+          <button id="btnImportTxt" class="ghost-btn mini" type="button">导入 TXT / MD 文件</button>
+          <button id="btnSample" class="ghost-btn mini" type="button">填入示例试卷</button>
+          <input id="txtFile" type="file" accept=".txt,.md,text/plain" hidden>
+          <span id="qCount" class="muted small"></span>
+          <span id="draftState" class="muted small"></span>
+          <button id="btnClearDraft" class="ghost-btn mini danger" type="button" hidden>清除草稿</button>
+        </div>
+        <p class="muted small">分区标题用方括号单独成行，例如 <code>[听力原文]</code>、<code>[阅读理解]</code>、<code>[参考答案]</code>、<code>[解析]</code>。选项另起一行（A. B. C. D.），答案行（如 <code>21. B</code>）会自动标红。</p>
+        <textarea id="content" rows="14" placeholder="[听力原文]
+W: Shall we cycle there?
+M: Mum will take us in the car.
+
+[阅读理解]
+21. What is the purpose of Volunteer Match?
+A. To collect money online
+B. To help people find nearby chances
+C. To train garden volunteers
+D. To teach young children
+
+[参考答案]
+21. B
+[解析]
+21. 细节理解题，对应原文第一段第二句。"></textarea>
+      </div>
+
+      <div class="block">
+        <div class="block-title">补充附件（可选：PDF / 图片，保存在本机浏览器，可随时下载）</div>
+        <input id="files" type="file" multiple accept=".pdf,image/*">
+        <div id="fileList" class="file-list"></div>
+        <p class="muted small">附件保存在本机浏览器数据库中，不随 Word 上传；清除浏览器数据会一并删除。</p>
+      </div>
+
+      <div class="block export-mode">
+        <label class="inline-label">导出版本
+          <select id="exportMode">
+            <option value="teacher">教师版（含参考答案与解析，答案标红）</option>
+            <option value="student">学生刷题版（自动隐藏答案 / 解析分区）</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="form-actions">
+        <button id="btnSave" class="primary-btn" type="button">保存到列表</button>
+        <button id="btnExport" class="accent-btn" type="button">导出 Word（.docx）</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="pagePreview" class="page">
+    <div class="form-head">
+      <button id="btnBack2" class="ghost-btn" type="button">← 返回列表</button>
+      <h2>试卷预览</h2>
+    </div>
+    <div class="preview-card" id="previewCard"></div>
+    <div id="pvFiles" class="pv-files" style="display:none"></div>
+    <div class="block export-mode">
+      <label class="inline-label">导出版本
+        <select id="exportMode2">
+          <option value="teacher">教师版（含参考答案与解析，答案标红）</option>
+          <option value="student">学生刷题版（自动隐藏答案 / 解析分区）</option>
+        </select>
+      </label>
+    </div>
+    <div class="form-actions">
+      <button id="btnEdit" class="ghost-btn" type="button">编辑这份试卷</button>
+      <button id="btnExport2" class="accent-btn" type="button">导出 Word（.docx）</button>
+    </div>
+  </section>
+</main>
+
+<nav class="bottombar">
+  <button id="btnNew" class="fab" type="button">＋ 生成试卷</button>
+</nav>
+
+<div id="toast" class="toast"></div>
+
+<script src="assets/app.js"></script>
+</body>
+</html>
