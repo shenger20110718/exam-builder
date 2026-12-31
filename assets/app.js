@@ -109,7 +109,7 @@ function isOptionLine(t) {
 // 答案行：21. B ｜ 答案：B ｜ 1-5 BAABC
 function isAnswerLine(t) {
   if (/^答案\s*[:：]\s*[A-G]/.test(t)) return true;
-  if (/^\d{1,3}[\.．、]\s*[A-G]$/.test(t)) return true;
+  if (/^\d{1,3}[\.\．、]\s*[A-G]$/.test(t)) return true;
   const m = t.match(/^(\d{1,3})\s*[-–—]\s*(\d{1,3})[\s:：]?([A-Ga-g\s]+)$/);
   if (m) {
     const letters = m[3].replace(/\s/g, '');
@@ -268,7 +268,7 @@ function fillForm(exam) {
 
 function updateQCount() {
   const text = $('content').value;
-  const n = text.split(/\n/).filter(l => /^\d{1,3}[\.．、]\s*\S/.test(l.trim()) && classifyLine(l) !== 'answer').length;
+  const n = text.split(/\n/).filter(l => /^\d{1,3}[\.\．、]\s*\S/.test(l.trim()) && classifyLine(l) !== 'answer').length;
   $('qCount').textContent = n ? `识别到约 ${n} 道小题` : '';
 }
 
@@ -366,7 +366,7 @@ function openNew() {
   existingAttachments = [];
   removedAttachments = new Set();
   $('formTitle').textContent = '生成新试卷';
-  ['title', 'note', 'content', 'urlInput'].forEach(id => $(id).value = '');
+  ['title', 'note', 'content', 'urlInput', 'srcQuery'].forEach(id => $(id).value = '');
   $('urlStatus').textContent = '仅读取无需登录、公开可访问的页面；需要登录、付费或明确禁止转载的内容不会抓取，听力音频也无法自动获取。抓取失败时可直接复制网页正文粘贴到下方。';
   $('files').value = '';
   $('exportMode').value = 'teacher';
@@ -390,6 +390,7 @@ async function openEdit(id) {
   $('formTitle').textContent = '编辑试卷';
   fillForm(exam);
   $('urlInput').value = '';
+  const sq = $('srcQuery'); if (sq) sq.value = '';
   $('urlStatus').textContent = '仅读取无需登录、公开可访问的页面；需要登录、付费或明确禁止转载的内容不会抓取，听力音频也无法自动获取。抓取失败时可直接复制网页正文粘贴到下方。';
   $('files').value = '';
   $('exportMode').value = 'teacher';
@@ -816,7 +817,71 @@ $('files').addEventListener('change', () => {
   renderFileList();
 });
 $('btnHelp').addEventListener('click', () => {
-  alert('使用说明\n\n1. 点击底部「＋ 生成试卷」，可先点「填入示例试卷」快速体验；选择年级、科目、考试类型，填写标题。\n2. 有公开网页链接时，可在「从公开网页导入」粘贴网址抓取正文（仅限无需登录的公开页面，失败可手动复制）；也可导入 TXT/MD 文件。\n3. 用快捷模板或方括号标题分区：[听力原文] [阅读理解] [参考答案] [解析] 等；答案行会自动标红。\n4. 导出时可选「学生刷题版」，自动隐藏参考答案与解析分区。\n5. 可上传 PDF / 图片作为附件，保存在本机浏览器，预览时可下载。\n6. 列表支持搜索、科目筛选、复制试卷；未保存的内容刷新前会提醒。\n\n说明：本应用在本机浏览器保存记录与附件；不抓取需要登录、付费或受版权保护的真题与听力音频。');
+  alert('使用说明\n\n1. 点击底部「＋ 生成试卷」，可先点「填入示例试卷」快速体验；选择年级、科目、考试类型，填写标题。\n2. 可先在「免费真题来源」里打开官方平台或用搜索模板找题；有公开网页链接时，也可在「从公开网页导入」粘贴网址抓取正文（仅限无需登录的公开页面，失败可手动复制）；还能导入 TXT/MD 文件。\n3. 用快捷模板或方括号标题分区：[听力原文] [阅读理解] [参考答案] [解析] 等；答案行会自动标红。\n4. 导出时可选「学生刷题版」，自动隐藏参考答案与解析分区。\n5. 可上传 PDF / 图片 / 听力音频等附件，保存在本机浏览器，预览时可下载；听力音频需自行合法取得。\n6. 列表支持搜索、科目筛选、复制试卷；未保存的内容刷新前会提醒。\n\n说明：本应用在本机浏览器保存记录与附件；不抓取需要登录、付费或受版权保护的真题与听力音频。');
 });
+
+/* ---------- v3.3 免费真题来源与检索 ---------- */
+const FREE_SOURCES = [
+  { name: '国家中小学智慧教育平台', desc: '教育部官方免费平台，含课程教学、习题库与组卷，部分题目和答案文档可下载（部分功能需登录）。', url: 'https://basic.smartedu.cn' },
+  { name: '国家智慧教育公共服务平台', desc: '国家智慧教育官方总入口，可进入基础教育等板块。', url: 'https://www.smartedu.cn' },
+  { name: '中国教育考试网', desc: '教育部考试中心官网，提供高考等考试的官方信息、政策与成绩查询入口。', url: 'https://www.neea.edu.cn' },
+];
+function renderSources() {
+  const box = $('srcList');
+  if (!box) return;
+  box.innerHTML = FREE_SOURCES.map(s => `
+    <div class="src-card">
+      <div class="src-name">${escapeHtml(s.name)}</div>
+      <div class="src-desc">${escapeHtml(s.desc)}</div>
+      <a class="src-go" href="${s.url}" target="_blank" rel="noopener noreferrer">打开官网 ↗</a>
+    </div>`).join('');
+}
+function buildSrcQuery() {
+  const g = ($('grade') && $('grade').value) || '高中';
+  const s = ($('subject') && $('subject').value) || '';
+  const t = ($('examType') && $('examType').value) || '试卷';
+  const extra = s === '英语' ? ' 听力原文 答案' : ' 答案';
+  return `${g} ${s} ${t} 试卷${extra}`.replace(/\s+/g, ' ').trim();
+}
+function syncSrcPlaceholder() {
+  const el = $('srcQuery');
+  if (el) el.placeholder = '例如：' + buildSrcQuery();
+}
+function openSearch(base) {
+  const el = $('srcQuery');
+  const q = (el && el.value.trim()) || buildSrcQuery();
+  if (!q) { toast('请先填写搜索词'); return; }
+  window.open(base + encodeURIComponent(q), '_blank', 'noopener');
+}
+function copyQuery() {
+  const el = $('srcQuery');
+  const q = (el && el.value.trim()) || buildSrcQuery();
+  const done = () => toast('搜索词已复制');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(q).then(done).catch(() => fallbackCopy(q, done));
+  } else {
+    fallbackCopy(q, done);
+  }
+}
+function fallbackCopy(text, cb) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); cb(); } catch { toast('复制失败，请手动选择'); }
+  document.body.removeChild(ta);
+}
+function initSources() {
+  renderSources();
+  syncSrcPlaceholder();
+  ['grade', 'subject', 'examType'].forEach(id => {
+    const node = $(id);
+    if (node) node.addEventListener('change', syncSrcPlaceholder);
+  });
+  const gen = $('btnGenQuery'); if (gen) gen.addEventListener('click', () => { $('srcQuery').value = buildSrcQuery(); });
+  const bd = $('btnBaidu'); if (bd) bd.addEventListener('click', () => openSearch('https://www.baidu.com/s?wd='));
+  const bing = $('btnBing'); if (bing) bing.addEventListener('click', () => openSearch('https://www.bing.com/search?q='));
+  const cp = $('btnCopyQuery'); if (cp) cp.addEventListener('click', copyQuery);
+}
+initSources();
 
 renderList();
