@@ -286,7 +286,7 @@ function renderFileList() {
   all.forEach(f => {
     const row = document.createElement('div');
     row.className = 'file-item';
-    const icon = (f.type || '').startsWith('image/') ? '🖼️' : '📄';
+    const icon = isAudioFile(f) ? '🎧' : ((f.type || '').startsWith('image/') ? '🖼️' : '📄');
     row.innerHTML = `<span class="file-icon">${icon}</span><span class="file-name">${escapeHtml(f.name)}</span><span class="file-size">${formatSize(f.size)}</span>`;
     const dl = document.createElement('button');
     dl.className = 'ghost-btn mini';
@@ -299,6 +299,7 @@ function renderFileList() {
     rm.textContent = '移除';
     rm.addEventListener('click', () => removeAttachment(f));
     row.append(dl, rm);
+    appendAudioPlayer(row, f);
     box.appendChild(row);
   });
 }
@@ -323,7 +324,56 @@ async function downloadAttachment(f) {
   }
 }
 
+/* 听力音频在线播放：缓存 blob URL，避免重复创建 */
+const audioUrlCache = new Map();
+function isAudioFile(f) {
+  const t = (f && f.type) || '';
+  const n = (f && f.name) || '';
+  return t.startsWith('audio/') || /\.(mp3|wav|m4a|aac|ogg|oga|flac|webm)$/i.test(n);
+}
+async function getAudioUrl(f) {
+  const key = f.id;
+  if (audioUrlCache.has(key)) return audioUrlCache.get(key);
+  let blob = null;
+  if (f.existing) {
+    const rec = await idbGet(f.id);
+    blob = rec && rec.blob;
+  } else {
+    blob = f.file;
+  }
+  if (!blob) return null;
+  const url = URL.createObjectURL(blob);
+  audioUrlCache.set(key, url);
+  return url;
+}
+function revokeAudioUrl(id) {
+  const u = audioUrlCache.get(id);
+  if (u) { URL.revokeObjectURL(u); audioUrlCache.delete(id); }
+}
+function appendAudioPlayer(row, f) {
+  if (!isAudioFile(f)) return;
+  row.classList.add('has-audio');
+  const player = document.createElement('audio');
+  player.className = 'file-audio';
+  player.controls = true;
+  player.preload = 'none';
+  player.setAttribute('aria-label', '听力音频播放器');
+  row.appendChild(player);
+  getAudioUrl(f).then(url => {
+    if (url) {
+      player.src = url;
+    } else {
+      player.remove();
+      const lost = document.createElement('span');
+      lost.className = 'muted small';
+      lost.textContent = '音频文件已丢失，可能已被浏览器清理';
+      row.appendChild(lost);
+    }
+  });
+}
+
 function removeAttachment(f) {
+  revokeAudioUrl(f.id);
   if (f.existing) {
     removedAttachments.add(f.id);
     existingAttachments = existingAttachments.filter(x => x.id !== f.id);
@@ -404,7 +454,7 @@ async function openEdit(id) {
 function deleteExam(id) {
   if (!confirm('确定删除这份试卷吗？本机记录与附件将一并清除。')) return;
   const exam = loadExams().find(x => x.id === id);
-  (exam?.files || []).forEach(f => idbDelete(f.id).catch(() => {}));
+  (exam?.files || []).forEach(f => { revokeAudioUrl(f.id); idbDelete(f.id).catch(() => {}); });
   saveExams(loadExams().filter(x => x.id !== id));
   renderList();
   toast('已删除');
@@ -683,12 +733,12 @@ async function openPreview(id) {
     filesBox.style.display = 'block';
     const title = document.createElement('h4');
     title.className = 'pv-files-title';
-    title.textContent = '附件（本机保存，可下载）';
+    title.textContent = '附件（本机保存，可在线播放 / 下载）';
     filesBox.appendChild(title);
     for (const meta of exam.files) {
       const row = document.createElement('div');
       row.className = 'file-item';
-      const icon = (meta.type || '').startsWith('image/') ? '🖼️' : '📄';
+      const icon = isAudioFile(meta) ? '🎧' : ((meta.type || '').startsWith('image/') ? '🖼️' : '📄');
       row.innerHTML = `<span class="file-icon">${icon}</span><span class="file-name">${escapeHtml(meta.name)}</span><span class="file-size">${formatSize(meta.size)}</span>`;
       const dl = document.createElement('button');
       dl.className = 'ghost-btn mini';
@@ -696,6 +746,7 @@ async function openPreview(id) {
       dl.textContent = '下载';
       dl.addEventListener('click', () => downloadAttachment({ ...meta, existing: true }));
       row.appendChild(dl);
+      appendAudioPlayer(row, { ...meta, existing: true });
       filesBox.appendChild(row);
     }
   } else {
@@ -817,7 +868,7 @@ $('files').addEventListener('change', () => {
   renderFileList();
 });
 $('btnHelp').addEventListener('click', () => {
-  alert('使用说明\n\n1. 点击底部「＋ 生成试卷」，可先点「填入示例试卷」快速体验；选择年级、科目、考试类型，填写标题。\n2. 可先在「免费真题来源」里打开官方平台或用搜索模板找题；有公开网页链接时，也可在「从公开网页导入」粘贴网址抓取正文（仅限无需登录的公开页面，失败可手动复制）；还能导入 TXT/MD 文件。\n3. 用快捷模板或方括号标题分区：[听力原文] [阅读理解] [参考答案] [解析] 等；答案行会自动标红。\n4. 导出时可选「学生刷题版」，自动隐藏参考答案与解析分区。\n5. 可上传 PDF / 图片 / 听力音频等附件，保存在本机浏览器，预览时可下载；听力音频需自行合法取得。\n6. 列表支持搜索、科目筛选、复制试卷；未保存的内容刷新前会提醒。\n\n说明：本应用在本机浏览器保存记录与附件；不抓取需要登录、付费或受版权保护的真题与听力音频。');
+  alert('使用说明\n\n1. 点击底部「＋ 生成试卷」，可先点「填入示例试卷」快速体验；选择年级、科目、考试类型，填写标题。\n2. 可先在「免费真题来源」里打开官方平台或用搜索模板找题；有公开网页链接时，也可在「从公开网页导入」粘贴网址抓取正文（仅限无需登录的公开页面，失败可手动复制）；还能导入 TXT/MD 文件。\n3. 用快捷模板或方括号标题分区：[听力原文] [阅读理解] [参考答案] [解析] 等；答案行会自动标红。\n4. 导出时可选「学生刷题版」，自动隐藏参考答案与解析分区。\n5. 可上传 PDF / 图片 / 听力音频等附件，保存在本机浏览器；听力音频在预览页可直接在线播放，也可下载，音频需自行合法取得。\n6. 列表支持搜索、科目筛选、复制试卷；未保存的内容刷新前会提醒。\n\n说明：本应用在本机浏览器保存记录与附件；不抓取需要登录、付费或受版权保护的真题与听力音频。');
 });
 
 /* ---------- v3.3 免费真题来源与检索 ---------- */
