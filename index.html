@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>试卷整理工坊 · Exam Builder</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
-<link rel="stylesheet" href="assets/style.css?v=3.5">
+<link rel="stylesheet" href="assets/style.css?v=3.7">
 <script src="assets/vendor/docx.umd.js"></script>
 <script src="assets/vendor/FileSaver.min.js"></script>
 <script>
@@ -45,8 +45,8 @@
   <div class="brand">
     <span class="logo">📚</span>
     <div>
-      <h1>试卷整理工坊 <span class="ver">v3.5</span></h1>
-      <p class="sub">年级 · 六科整卷模板 · 小题速刷 · 答案隐藏 · 一键导出 Word</p>
+      <h1>试卷整理工坊 <span class="ver">v3.7</span></h1>
+      <p class="sub">年级 · 六科 AI 原创整卷 · 小题速刷 · 答案隐藏 · 一键导出 Word</p>
     </div>
   </div>
   <div class="topbar-actions">
@@ -165,13 +165,14 @@
         <div class="block-title">试卷内容（按分区粘贴，每行一题）</div>
         <div class="content-tools">
           <button id="btnImportTxt" class="ghost-btn mini" type="button">导入 TXT / MD 文件</button>
-          <button id="btnSample" class="ghost-btn mini" type="button">填入示例试卷</button>
+          <button id="btnTemplate" class="ghost-btn mini btn-tpl" type="button">填入空白填写模板</button>
+          <button id="btnSample" class="ghost-btn mini" type="button">填入完整示例卷</button>
           <input id="txtFile" type="file" accept=".txt,.md,text/plain" hidden>
           <span id="qCount" class="muted small"></span>
           <span id="draftState" class="muted small"></span>
           <button id="btnClearDraft" class="ghost-btn mini danger" type="button" hidden>清除草稿</button>
         </div>
-        <p class="muted small">分区标题用方括号单独成行，例如 <code>[听力原文]</code>、<code>[阅读理解]</code>、<code>[参考答案]</code>、<code>[解析]</code>。选项另起一行（A. B. C. D.），答案行（如 <code>21. B</code>）会自动标红。</p>
+        <p class="muted small">首次整理可点 <b>「填入空白填写模板」</b>：已按本科真实题型排好分区、题号、选项与答案/解析位置，把 <code>【】</code> 中的提示替换成题目即可；想看完整成卷效果可点 <b>「填入完整示例卷」</b>。分区标题用方括号单独成行，例如 <code>[听力原文]</code>、<code>[阅读理解]</code>、<code>[参考答案]</code>、<code>[解析]</code>。选项另起一行（A. B. C. D.），答案行（如 <code>21. B</code>）会自动标红。复制任一小题整块即可增加题量，题号按实际试卷修改。</p>
         <textarea id="content" rows="14" placeholder="[听力原文]
 W: Shall we cycle there?
 M: Mum will take us in the car.
@@ -317,6 +318,6 @@ D. To teach young children
 
 <div id="toast" class="toast"></div>
 
-<script src="assets/app.js?v=3.5"></script>
+<script src="assets/app.js?v=3.7"></script>
 </body>
 </html>

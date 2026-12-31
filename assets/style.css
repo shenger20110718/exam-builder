@@ -115,6 +115,8 @@ code{background:#f0f3fb;padding:1px 5px;border-radius:5px;font-size:12px}
 .ghost-btn.mini{padding:5px 12px;font-size:12.5px;border-radius:8px}
 .ghost-btn.danger{color:#d64545;border-color:#f0d2d2}
 .ghost-btn.danger:hover{background:#fdf0f0}
+.ghost-btn.btn-tpl{color:#0e7d69;border-color:#9fd9cc;background:#f0faf7}
+.ghost-btn.btn-tpl:hover{background:#dff3ec}
 .pv-files{margin-top:18px;background:#f8faff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .pv-files-title{font-size:14px;color:var(--primary);margin-bottom:10px}
 .pv-files .file-item{background:#fff;margin-bottom:8px}
