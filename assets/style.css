@@ -176,3 +176,26 @@ code{background:#f0f3fb;padding:1px 5px;border-radius:5px;font-size:12px}
 .file-item{flex-wrap:wrap}
 .file-audio{flex:1 1 100%;width:100%;height:38px;margin-top:6px;min-width:0}
 .file-item.has-audio .file-size{margin-right:auto}
+
+/* v3.5 小题速刷 */
+.topbar-actions{display:flex;gap:8px;align-items:center}
+.drill-progress{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin-bottom:14px}
+.drill-bar{height:100%;width:0;background:var(--primary);transition:width .25s}
+.drill-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.drill-head #drillPos{margin-right:auto}
+.drill-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+.drill-stem{font-size:15px;line-height:1.75;white-space:pre-wrap;margin-bottom:12px}
+.drill-opts{display:flex;flex-direction:column;gap:8px}
+.drill-opt{text-align:left;border:1px solid var(--line);background:#fbfcff;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.55;cursor:pointer;color:var(--text)}
+.drill-opt:hover{border-color:var(--primary);background:#f3f7ff}
+.drill-opt.correct{border-color:#16a34a;background:#eafaf0;color:#147a3b;font-weight:600}
+.drill-opt.wrong{border-color:#dc2626;background:#fdecec;color:#b91c1c;font-weight:600}
+.drill-opt.disabled{pointer-events:none}
+.drill-ans{margin-top:12px;padding:10px 12px;border-radius:10px;background:#f8faff;border:1px dashed var(--primary);font-size:14px;line-height:1.65;white-space:pre-wrap}
+.drill-actions{display:flex;gap:10px;flex-wrap:wrap}
+.drill-actions button{flex:1;min-width:96px}
+.drill-wronglist{margin:14px 0;display:flex;flex-direction:column;gap:10px}
+.drill-wrongitem{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}
+.drill-wrongitem .dw-stem{font-size:13.5px;line-height:1.65;white-space:pre-wrap}
+.drill-wrongitem .dw-ans{color:#c0392b;font-weight:700;font-size:13px;margin-top:6px}
+@media (max-width:600px){.drill-actions button{min-width:calc(50% - 6px)}.topbar-actions .ghost-btn{padding:8px 10px;font-size:13px}}

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>试卷整理工坊 · Exam Builder</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
-<link rel="stylesheet" href="assets/style.css?v=3.3">
+<link rel="stylesheet" href="assets/style.css?v=3.5">
 <script src="assets/vendor/docx.umd.js"></script>
 <script src="assets/vendor/FileSaver.min.js"></script>
 <script>
@@ -45,11 +45,14 @@
   <div class="brand">
     <span class="logo">📚</span>
     <div>
-      <h1>试卷整理工坊 <span class="ver">v3.4</span></h1>
-      <p class="sub">年级 · 科目 · 题目排版 · 答案隐藏 · 一键导出 Word</p>
+      <h1>试卷整理工坊 <span class="ver">v3.5</span></h1>
+      <p class="sub">年级 · 六科整卷模板 · 小题速刷 · 答案隐藏 · 一键导出 Word</p>
     </div>
   </div>
-  <button id="btnHelp" class="ghost-btn" type="button">使用说明</button>
+  <div class="topbar-actions">
+    <button id="btnDrill" class="ghost-btn" type="button">⚡ 小题速刷</button>
+    <button id="btnHelp" class="ghost-btn" type="button">使用说明</button>
+  </div>
 </header>
 
 <main id="app">
@@ -230,6 +233,82 @@ D. To teach young children
       <button id="btnExport2" class="accent-btn" type="button">导出 Word（.docx）</button>
     </div>
   </section>
+
+  <!-- 页面四：小题速刷 -->
+  <section id="pageDrill" class="page">
+    <div class="form-head">
+      <button id="btnDrillBack" class="ghost-btn" type="button">← 返回列表</button>
+      <h2>⚡ 小题速刷</h2>
+    </div>
+
+    <div id="drillSetup" class="form-card">
+      <div class="grid-2">
+        <label>年级
+          <select id="dGrade">
+            <option>高一</option><option>高二</option><option>高三</option>
+          </select>
+        </label>
+        <label>科目
+          <select id="dSubject">
+            <option>英语</option><option>语文</option><option>数学</option>
+            <option>物理</option><option>化学</option><option>生物</option>
+          </select>
+        </label>
+      </div>
+      <label>题目来源
+        <select id="dSource">
+          <option value="exam">从已保存试卷选择</option>
+          <option value="paste">直接粘贴题目</option>
+          <option value="wrong">只刷错题本</option>
+        </select>
+      </label>
+      <div id="dExamWrap">
+        <label>选择试卷
+          <select id="dExam"></select>
+        </label>
+      </div>
+      <div id="dPasteWrap" hidden>
+        <label>粘贴题目（可含 [参考答案] 分区，答案行如 21. B）
+          <textarea id="dText" rows="10" placeholder="把试卷正文粘贴到这里，每行一题，选项另起一行；答案可放在 [参考答案] 分区。"></textarea>
+        </label>
+      </div>
+      <p id="dWrongInfo" class="muted small"></p>
+      <div class="form-actions">
+        <button id="btnDrillStart" class="primary-btn" type="button">开始速刷</button>
+      </div>
+      <p class="muted small">速刷全程在本机进行，不联网、不上传题目；答案来自你粘贴的内容或试卷自带的参考答案。</p>
+    </div>
+
+    <div id="drillRun" hidden>
+      <div class="drill-progress"><div id="drillBar" class="drill-bar"></div></div>
+      <div class="drill-head">
+        <span id="drillPos" class="muted small"></span>
+        <span id="drillScore" class="muted small"></span>
+        <button id="btnDrillQuit" class="ghost-btn mini" type="button">退出</button>
+      </div>
+      <div class="drill-card">
+        <div id="drillStem" class="drill-stem"></div>
+        <div id="drillOpts" class="drill-opts"></div>
+        <div id="drillAns" class="drill-ans" hidden></div>
+      </div>
+      <div class="drill-actions">
+        <button id="btnDrillReveal" class="ghost-btn" type="button">显示答案</button>
+        <button id="btnDrillWrong" class="ghost-btn danger" type="button">答错了</button>
+        <button id="btnDrillRight" class="accent-btn" type="button">答对了</button>
+        <button id="btnDrillNext" class="primary-btn" type="button">下一题 →</button>
+      </div>
+    </div>
+
+    <div id="drillResult" class="form-card" hidden>
+      <h3 id="drillResultTitle">本组完成</h3>
+      <p id="drillResultStats" class="muted"></p>
+      <div id="drillWrongList" class="drill-wronglist"></div>
+      <div class="form-actions">
+        <button id="btnDrillRetry" class="primary-btn" type="button">再来一组</button>
+        <button id="btnDrillWrongOnly" class="accent-btn" type="button">只刷错题</button>
+      </div>
+    </div>
+  </section>
 </main>
 
 <nav class="bottombar">
@@ -238,6 +317,6 @@ D. To teach young children
 
 <div id="toast" class="toast"></div>
 
-<script src="assets/app.js?v=3.3"></script>
+<script src="assets/app.js?v=3.5"></script>
 </body>
 </html>
